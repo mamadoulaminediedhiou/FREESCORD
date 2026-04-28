@@ -12,6 +12,20 @@
 
 #define PORT_FREESCORD 4321
 
+/**
+ * Client TCP interactif (chat)
+ * Fonctionnement:
+ * SE connecter à un serveur
+ * Utilise poll() pour surveiller:
+ * -entrée clavier
+ * message du serveur
+ * Envoie les message tapés
+ * Affiche les message reçus
+ * INterface:
+ * 💬️ :saisie utilisateur
+ *  👁️ :message reçu
+ **/
+int tube[2];
 /** se connecter au serveur TCP d'adresse donnée en argument sous forme de
  * chaîne de caractère et au port donné en argument
  * retourne le descripteur de fichier de la socket obtenue ou -1 en cas
@@ -19,9 +33,15 @@
 int connect_serveur_tcp(char *adresse, uint16_t port);
 
 /**
- * Programme client TCP pour freescord
- * Ce client ce connecte à un serveur ,lit les entrées utilisateur
- * depuis le terminal,les envoie au serveur,puis affiche la reponse
+ * Boucle principal
+ * poll() attend:
+ * -une entré clavier
+ * -un message serveur
+ * 
+ * si clavier:
+ * ->lire et envoyer au serveur
+ * -si serveur:
+ * ->lire et afficher
  **/
 int main(int argc, char *argv[])
 {
@@ -29,11 +49,20 @@ int main(int argc, char *argv[])
 		perror("argc");
 		exit(2);
 	}
+	if(pipe(tube)<0){
+		perror("pipe");
+		exit(2);
+	}
 	int sock=connect_serveur_tcp(argv[1],PORT_FREESCORD);
 	if(sock<0) exit(1);
 	char buffer[1024];
-	printf("saisissez une ligne:\n");
+	printf("Connecté au serveur.Tapez vos messages:\n");
 
+	struct pollfd fds[2];
+	fds[0].fd=0;
+	fds[0].events=POLLIN;
+	fds[1].fd=sock;
+	fds[1].events=POLLIN;
 	/**
 	 * Boucle principale
 	 * lit une entrée utilisateur
@@ -42,30 +71,45 @@ int main(int argc, char *argv[])
 	 * puis l'affiche
 	 */
 	while(1){
-		printf("💬️💬️");
-		fflush(stdout);  /*Force l'affichege immediate*/
+		  /*Force l'affichege immediate*/
 		ssize_t n;
-
-		/**
-		 * lecture depuis l'entré standad
-		 * cett condition est vrai lorsque l'utilsateur
-		 * tape la commande Ctrl-D
-		**/
-		if((n=read(0,buffer,sizeof(buffer)))<=0){
-			char c[]="l'user s'est deconnecté.";
-			write(sock,c,strlen(c));
-			break; 
+		int ret;
+		if((ret=poll(fds,2,-1))<0){
+			perror("poll");
+			break;
 		}
+		
+		
 		/**Envoie au serveur */
-		write(sock,buffer,n);
+		
+		if(fds[0].revents & POLLIN){
+			/*lecture de la reponse du serveur*/
+			if((n=read(0,buffer,sizeof(buffer)))<=0){
+				char c[]="l'user s'est deconnecté.";
+				write(sock,c,strlen(c));
+				break;
+			}
+			write(sock,buffer,n);
+		}
+		
+		if(fds[1].revents & POLLIN){
+			
+			n=read(sock,buffer,sizeof(buffer));
+			if(n<=0){
+				printf("serveur déconnecté\n");
+				break;
+			}
+			buffer[n]='\0';
+			printf("\r👁️‍🗨️️👁️‍🗨️️ %s\n",buffer);
+			printf("💬️💬️");
+			fflush(stdout);
 
-		/*lecture de la reponse du serveur*/
-		n=read(sock,buffer,n);
-		if(n<0) break;
-		buffer[n]='\0';
-		printf("👁️‍🗨️️👁️‍🗨️️ %s\n",buffer);
-
+		}
+			
+			
 	}
+			
+	
 	close(sock);
 
 }
