@@ -23,9 +23,11 @@
  * Affiche les message reçus
  * INterface:
  * 💬️ :saisie utilisateur
- *  👁️ :message reçu
+ * 👁️ :message reçu
  **/
-int tube[2];
+
+
+
 /** se connecter au serveur TCP d'adresse donnée en argument sous forme de
  * chaîne de caractère et au port donné en argument
  * retourne le descripteur de fichier de la socket obtenue ou -1 en cas
@@ -49,13 +51,10 @@ int main(int argc, char *argv[])
 		perror("argc");
 		exit(2);
 	}
-	if(pipe(tube)<0){
-		perror("pipe");
-		exit(2);
-	}
+	
 	int sock=connect_serveur_tcp(argv[1],PORT_FREESCORD);
 	if(sock<0) exit(1);
-	char buffer[1024];
+	char line[1024];
 	printf("Connecté au serveur.Tapez vos messages:\n");
 
 	struct pollfd fds[2];
@@ -69,9 +68,17 @@ int main(int argc, char *argv[])
 	 * l'envoie au serveur
 	 * lit la reponse du serveur
 	 * puis l'affiche
-	 */
+	 **/
+	buffer *b=buff_create(sock,1024);
 	while(1){
-		  /*Force l'affichege immediate*/
+		  
+		if(buff_ready(b)){
+			if(buff_fgets_crlf(b,line,sizeof(line))!=NULL){
+				printf("👁️‍🗨️️👁️‍🗨️️ %s\n",line);
+				continue;
+			}
+
+		}
 		ssize_t n;
 		int ret;
 		if((ret=poll(fds,2,-1))<0){
@@ -84,23 +91,23 @@ int main(int argc, char *argv[])
 		
 		if(fds[0].revents & POLLIN){
 			/*lecture de la reponse du serveur*/
-			if((n=read(0,buffer,sizeof(buffer)))<=0){
+			if((n=read(0,line,sizeof(line)))<=0){
 				char c[]="l'user s'est deconnecté.";
 				write(sock,c,strlen(c));
 				break;
 			}
-			write(sock,buffer,n);
+			write(sock,line,n);
 		}
 		
 		if(fds[1].revents & POLLIN){
 			
-			n=read(sock,buffer,sizeof(buffer));
+			n=read(sock,line,sizeof(line));
 			if(n<=0){
 				printf("serveur déconnecté\n");
 				break;
 			}
-			buffer[n]='\0';
-			printf("\r👁️‍🗨️️👁️‍🗨️️ %s\n",buffer);
+			line[n]='\0';
+			printf("\r👁️‍🗨️️👁️‍🗨️️ %s\n",line);
 			printf("💬️💬️");
 			fflush(stdout);
 
@@ -108,10 +115,9 @@ int main(int argc, char *argv[])
 			
 			
 	}
-			
-	
+	buff_free(b);
 	close(sock);
-
+	return 0;
 }
 
 /**
