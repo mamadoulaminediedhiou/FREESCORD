@@ -6,14 +6,14 @@ TEST = list/test_list
 
 all: $(EXE)
 
-srv: serveur.o list/list.o user.o
+srv: serveur.o list/list.o user.o buffer/buffer.o
 	$(CC) $(LDFLAGS) $^ -o $@
 
 clt: client.o buffer/buffer.o utils.o
 	$(CC) $(LDFLAGS) $^ -o $@
 
 client.o: client.c
-serveur.o: serveur.c list/list.h
+serveur.o: serveur.c list/list.h buffer/buffer.h
 user.o: user.c user.h
 utils.o: utils.c utils.h
 

@@ -55,7 +55,7 @@ int main(int argc, char *argv[])
 	int sock=connect_serveur_tcp(argv[1],PORT_FREESCORD);
 	if(sock<0) exit(1);
 	char line[1024];
-	printf("Connecté au serveur.Tapez vos messages:\n");
+	//printf("Connecté au serveur.Tapez vos messages:\n");
 
 	struct pollfd fds[2];
 	fds[0].fd=0;
@@ -70,11 +70,13 @@ int main(int argc, char *argv[])
 	 * puis l'affiche
 	 **/
 	buffer *b=buff_create(sock,1024);
+	
 	while(1){
 		  
 		if(buff_ready(b)){
 			if(buff_fgets_crlf(b,line,sizeof(line))!=NULL){
-				printf("👁️‍🗨️️👁️‍🗨️️ %s\n",line);
+				printf("👁️‍🗨️️👁️‍🗨️️ %s",line);
+				fflush(stdout);
 				continue;
 			}
 
@@ -90,9 +92,11 @@ int main(int argc, char *argv[])
 		/**Envoie au serveur */
 		
 		if(fds[0].revents & POLLIN){
-			/*lecture de la reponse du serveur*/
+			printf("💬️💬️");
+			fflush(stdout);
+			
 			if((n=read(0,line,sizeof(line)))<=0){
-				char c[]="l'user s'est deconnecté.";
+				char c[]="s'est deconnecté\n";
 				write(sock,c,strlen(c));
 				break;
 			}
@@ -101,16 +105,18 @@ int main(int argc, char *argv[])
 		
 		if(fds[1].revents & POLLIN){
 			
-			n=read(sock,line,sizeof(line));
-			if(n<=0){
-				printf("serveur déconnecté\n");
+			if((n=read(sock,line,sizeof(line)-1))>0){
+				line[n]='\0';
+				printf("\r👁️‍🗨️️👁️‍🗨️ %s\n",line);
+				//fflush(stdout);
+				printf("💬️💬️ ");
+				fflush(stdout);
+				
+			}
+			else{
+				printf("Serveur deconnecté");
 				break;
 			}
-			line[n]='\0';
-			printf("\r👁️‍🗨️️👁️‍🗨️️ %s\n",line);
-			printf("💬️💬️");
-			fflush(stdout);
-
 		}
 			
 			

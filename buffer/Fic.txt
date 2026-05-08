@@ -1,0 +1,6 @@
+Lire au plus size - 1 caractère dans le fichier de descripteur
+de fichier fd et les stocker dans le tampon d'adresse buf. La
+lecture s'arrête après une fin de fichier ou un retour chariot.
+Si un retour chariot est lu, il est stocké dans buf.
+Retourne buf en cas de succès, NULL en cas d'erreur, ou si la fin
+du fichier est atteinte sans que des caractères aient été lus.

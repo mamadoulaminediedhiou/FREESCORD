@@ -25,6 +25,7 @@ struct user *user_accept(int sl)
 	}
 	res->addr_len=sizeof(struct sockaddr_in);
 	res->sock=accept(sl,res->address,&res->addr_len);
+	res->nickname=malloc(100);
 	return res;
 
 }
